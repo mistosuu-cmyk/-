@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f1e8" />
+    <title>Word Keep</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Word Keep ホーム">
+        <span class="brand-mark">W</span>
+        <span>Word Keep</span>
+      </a>
+      <button class="icon-button" id="themeButton" type="button" aria-label="テーマ切り替え">☼</button>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <p class="eyebrow" id="todayLabel"></p>
+          <h1>今日の単語</h1>
+        </div>
+        <div class="progress-ring" id="progressRing" aria-label="今日の学習進捗">
+          <span id="progressValue">0%</span>
+        </div>
+      </section>
+
+      <nav class="tabs" aria-label="メインメニュー">
+        <button class="tab active" type="button" data-view="learn">復習</button>
+        <button class="tab" type="button" data-view="words">単語帳</button>
+        <button class="tab" type="button" data-view="stats">記録</button>
+      </nav>
+
+      <section class="view active" id="learnView">
+        <div class="learn-grid">
+          <article class="card study-card" id="studyCard">
+            <div class="card-head">
+              <span class="level" id="wordLevel">NEW</span>
+              <button class="icon-button small" id="soundButton" type="button" aria-label="発音を再生">♪</button>
+            </div>
+            <div class="word-area" id="wordArea">
+              <p class="word" id="wordText"></p>
+              <p class="pronunciation" id="pronunciationText"></p>
+            </div>
+            <div class="answer-area" id="answerArea" hidden>
+              <p class="meaning" id="meaningText"></p>
+              <p class="example" id="exampleText"></p>
+            </div>
+            <button class="primary-button" id="revealButton" type="button">意味を見る</button>
+            <div class="rating-buttons" id="ratingButtons" hidden>
+              <button type="button" data-rating="again">もう一度</button>
+              <button type="button" data-rating="hard">難しい</button>
+              <button type="button" data-rating="good">覚えた</button>
+            </div>
+          </article>
+
+          <aside class="daily-panel">
+            <p class="panel-label">今日の目標</p>
+            <div class="goal-row">
+              <strong id="dailyCount">0</strong>
+              <span>/ 20 words</span>
+            </div>
+            <div class="goal-track"><span id="goalFill"></span></div>
+            <div class="daily-stats">
+              <div><strong id="dueCount">0</strong><span>復習待ち</span></div>
+              <div><strong id="streakCount">0</strong><span>連続日数</span></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="wordsView">
+        <div class="toolbar">
+          <label class="search">
+            <span aria-hidden="true">⌕</span>
+            <input id="searchInput" type="search" placeholder="単語を検索" />
+          </label>
+          <button class="primary-button compact" id="addButton" type="button">＋ 単語を追加</button>
+        </div>
+        <div class="word-list" id="wordList"></div>
+      </section>
+
+      <section class="view" id="statsView">
+        <div class="stats-grid">
+          <article class="stat-card"><span>登録単語</span><strong id="totalWords">0</strong></article>
+          <article class="stat-card"><span>習得済み</span><strong id="masteredWords">0</strong></article>
+          <article class="stat-card"><span>正解率</span><strong id="accuracyValue">—</strong></article>
+        </div>
+        <article class="chart-card">
+          <div class="chart-head">
+            <div><p class="panel-label">学習記録</p><h2>過去7日間</h2></div>
+            <strong id="weekTotal">0語</strong>
+          </div>
+          <div class="chart" id="activityChart"></div>
+        </article>
+      </section>
+    </main>
+
+    <dialog id="wordDialog">
+      <form method="dialog" id="wordForm">
+        <div class="dialog-head">
+          <h2 id="dialogTitle">単語を追加</h2>
+          <button class="icon-button small" value="cancel" aria-label="閉じる">×</button>
+        </div>
+        <input type="hidden" id="editId" />
+        <label>単語<input id="wordInput" required autocomplete="off" /></label>
+        <label>意味<input id="meaningInput" required autocomplete="off" /></label>
+        <label>発音（任意）<input id="pronunciationInput" placeholder="/ˈ.../" /></label>
+        <label>例文（任意）<textarea id="exampleInput" rows="3"></textarea></label>
+        <button class="primary-button" type="submit" value="default">保存</button>
+      </form>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
+</html>
