@@ -1,4 +1,8 @@
+
 const STORAGE_KEY = "wordKeep.v1";
+const DB_NAME = "wordKeep";
+const DB_STORE = "app";
+let dbReady = null;
 
 const foundationalWords = [
   ["hello", "こんにちは", "/həˈloʊ/", "Hello, how are you?", "hello"],
@@ -97,7 +101,215 @@ const foundationalWords = [
   ["country", "国・田舎", "/ˈkʌntri/", "Japan is a beautiful country.", "country"],
   ["money", "お金", "/ˈmʌni/", "I have no money.", "money"],
   ["phone", "電話", "/foʊn/", "Please answer the phone.", "phone"],
-  ["computer", "コンピューター", "/kəmˈpjuːtər/", "My computer is slow.", "computer"]
+  ["computer", "コンピューター", "/kəmˈpjuːtər/", "My computer is slow.", "computer"],
+  ["apple", "りんご", "/ˈæpəl/", "She ate an apple.", "apple"],
+  ["banana", "バナナ", "/bəˈnænə/", "The banana is ripe.", "banana"],
+  ["bread", "パン", "/bred/", "We bought fresh bread.", "bread"],
+  ["rice", "ご飯・米", "/raɪs/", "He eats rice every day.", "rice"],
+  ["egg", "卵", "/eg/", "I had an egg for breakfast.", "egg"],
+  ["milk", "牛乳", "/mɪlk/", "Please add some milk.", "milk"],
+  ["coffee", "コーヒー", "/ˈkɔːfi/", "I drink coffee in the morning.", "coffee"],
+  ["tea", "お茶", "/tiː/", "Would you like tea?", "tea"],
+  ["breakfast", "朝食", "/ˈbrekfəst/", "Breakfast starts at seven.", "breakfast"],
+  ["lunch", "昼食", "/lʌntʃ/", "We met for lunch.", "lunch"],
+  ["dinner", "夕食", "/ˈdɪnər/", "Dinner is ready.", "dinner"],
+  ["restaurant", "レストラン", "/ˈrestrɑːnt/", "The restaurant is crowded.", "restaurant"],
+  ["table", "テーブル", "/ˈteɪbəl/", "The keys are on the table.", "table"],
+  ["chair", "椅子", "/tʃer/", "Please take a chair.", "chair"],
+  ["door", "ドア", "/dɔːr/", "He opened the door.", "door"],
+  ["window", "窓", "/ˈwɪndoʊ/", "The window is open.", "window"],
+  ["room", "部屋", "/ruːm/", "Our room is small.", "room"],
+  ["bed", "ベッド", "/bed/", "She fell asleep in bed.", "bed"],
+  ["bath", "風呂・入浴", "/bæθ/", "I take a bath at night.", "bath"],
+  ["kitchen", "台所", "/ˈkɪtʃən/", "We cooked in the kitchen.", "kitchen"],
+  ["garden", "庭・庭園", "/ˈgɑːrdən/", "There are flowers in the garden.", "garden"],
+  ["street", "通り", "/striːt/", "This street is very quiet.", "street"],
+  ["road", "道路", "/roʊd/", "The road is busy.", "road"],
+  ["park", "公園", "/pɑːrk/", "Children are playing in the park.", "park"],
+  ["airport", "空港", "/ˈerpɔːrt/", "We arrived at the airport.", "airport"],
+  ["hotel", "ホテル", "/hoʊˈtel/", "Our hotel is near the station.", "hotel"],
+  ["building", "建物", "/ˈbɪldɪŋ/", "That building is very old.", "building"],
+  ["office", "会社・事務所", "/ˈɔːfɪs/", "I go to the office at nine.", "office"],
+  ["shop", "店", "/ʃɑːp/", "The shop sells clothes.", "shop"],
+  ["market", "市場", "/ˈmɑːrkɪt/", "We bought vegetables at the market.", "market"],
+  ["bank", "銀行", "/bæŋk/", "The bank opens at nine.", "bank"],
+  ["hospital", "病院", "/ˈhɑːspɪtəl/", "She works at a hospital.", "hospital"],
+  ["doctor", "医者", "/ˈdɑːktər/", "The doctor gave me medicine.", "doctor"],
+  ["nurse", "看護師", "/nɜːrs/", "The nurse is very kind.", "nurse"],
+  ["medicine", "薬", "/ˈmedɪsən/", "Take the medicine after a meal.", "medicine"],
+  ["health", "健康", "/helθ/", "Exercise is good for health.", "health"],
+  ["body", "体", "/ˈbɑːdi/", "Cold weather affects the body.", "body"],
+  ["hand", "手", "/hænd/", "Raise your hand.", "hand"],
+  ["head", "頭", "/hed/", "My head hurts.", "head"],
+  ["eye", "目", "/aɪ/", "Her eyes are blue.", "eye"],
+  ["ear", "耳", "/ɪr/", "The child covered her ears.", "ear"],
+  ["mouth", "口", "/maʊθ/", "Keep your mouth closed.", "mouth"],
+  ["leg", "脚", "/leg/", "He hurt his leg.", "leg"],
+  ["foot", "足", "/fʊt/", "My foot is sore.", "foot"],
+  ["hair", "髪", "/her/", "She has long hair.", "hair"],
+  ["shirt", "シャツ", "/ʃɜːrt/", "He bought a white shirt.", "shirt"],
+  ["pants", "ズボン", "/pænts/", "These pants are comfortable.", "pants"],
+  ["dress", "ドレス・服", "/dres/", "She wore a beautiful dress.", "dress"],
+  ["shoe", "靴", "/ʃuː/", "My shoes are new.", "shoe"],
+  ["bag", "かばん", "/bæg/", "My bag is under the table.", "bag"],
+  ["watch", "時計", "/wɑːtʃ/", "My watch is accurate.", "watch"],
+  ["key", "鍵", "/kiː/", "I cannot find my key.", "key"],
+  ["pencil", "鉛筆", "/ˈpensəl/", "She writes with a pencil.", "pencil"],
+  ["pen", "ペン", "/pen/", "Please lend me a pen.", "pen"],
+  ["paper", "紙", "/ˈpeɪpər/", "Write the answer on paper.", "paper"],
+  ["picture", "写真・絵", "/ˈpɪktʃər/", "This picture is beautiful.", "picture"],
+  ["map", "地図", "/mæp/", "We used a map.", "map"],
+  ["letter", "手紙・文字", "/ˈletər/", "I received a letter.", "letter"],
+  ["movie", "映画", "/ˈmuːvi/", "They watched a movie.", "movie"],
+  ["music", "音楽", "/ˈmjuːzɪk/", "I listen to music.", "music"],
+  ["song", "歌", "/sɔːŋ/", "This song is popular.", "song"],
+  ["game", "ゲーム", "/geɪm/", "We played a board game.", "game"],
+  ["sport", "スポーツ", "/spɔːrt/", "Swimming is my favorite sport.", "sport"],
+  ["ball", "ボール", "/bɔːl/", "The children kicked the ball.", "ball"],
+  ["team", "チーム", "/tiːm/", "Our team won.", "team"],
+  ["teacher", "教師", "/ˈtiːtʃər/", "The teacher is from London.", "teacher"],
+  ["student", "学生", "/ˈstuːdənt/", "The student answered correctly.", "student"],
+  ["class", "授業・クラス", "/klæs/", "The class begins at ten.", "class"],
+  ["lesson", "レッスン", "/ˈlesən/", "We finished the lesson.", "lesson"],
+  ["question", "質問", "/ˈkwestʃən/", "Do you have a question?", "question"],
+  ["answer", "答え・回答する", "/ˈænsər/", "Please answer the question.", "answer"],
+  ["problem", "問題", "/ˈprɑːbləm/", "We solved the problem.", "problem"],
+  ["idea", "考え・アイデア", "/aɪˈdiːə/", "That is a good idea.", "idea"],
+  ["language", "言語", "/ˈlæŋgwɪdʒ/", "English is a useful language.", "language"],
+  ["word", "単語", "/wɜːrd/", "I learned a new word.", "word"],
+  ["sentence", "文", "/ˈsentəns/", "Write a complete sentence.", "sentence"],
+  ["story", "物語", "/ˈstɔːri/", "He told an interesting story.", "story"],
+  ["news", "ニュース", "/nuːz/", "I heard the news this morning.", "news"],
+  ["week", "週", "/wiːk/", "She comes once a week.", "week"],
+  ["month", "月", "/mʌnθ/", "They stayed for one month.", "month"],
+  ["hour", "時間", "/aʊər/", "The trip takes two hours.", "hour"],
+  ["minute", "分", "/ˈmɪnɪt/", "Please wait one minute.", "minute"],
+  ["second", "秒", "/ˈsekənd/", "The race lasted three seconds.", "second"],
+  ["clock", "時計", "/klɑːk/", "The clock stopped.", "clock"],
+  ["season", "季節", "/ˈsiːzən/", "Spring is my favorite season.", "season"],
+  ["spring", "春", "/sprɪŋ/", "Flowers bloom in spring.", "spring"],
+  ["summer", "夏", "/ˈsʌmər/", "It is hot in summer.", "summer"],
+  ["autumn", "秋", "/ˈɔːtəm/", "Leaves turn red in autumn.", "autumn"],
+  ["winter", "冬", "/ˈwɪntər/", "Winter nights are cold.", "winter"],
+  ["weather", "天気", "/ˈweðər/", "The weather is nice.", "weather"],
+  ["rain", "雨", "/reɪn/", "Rain is expected tomorrow.", "rain"],
+  ["snow", "雪", "/snoʊ/", "Snow covered the road.", "snow"],
+  ["wind", "風", "/wɪnd/", "A strong wind is blowing.", "wind"],
+  ["sun", "太陽", "/sʌn/", "The sun is shining.", "sun"],
+  ["moon", "月", "/muːn/", "The moon is bright.", "moon"],
+  ["star", "星", "/stɑːr/", "We saw stars at night.", "star"],
+  ["sky", "空", "/skaɪ/", "The sky is clear.", "sky"],
+  ["sea", "海", "/siː/", "We swam in the sea.", "sea"],
+  ["river", "川", "/ˈrɪvər/", "A river flows through the city.", "river"],
+  ["lake", "湖", "/leɪk/", "The lake is deep.", "lake"],
+  ["mountain", "山", "/ˈmaʊntən/", "We climbed a mountain.", "mountain"],
+  ["forest", "森", "/ˈfɔːrɪst/", "The forest is peaceful.", "forest"],
+  ["tree", "木", "/triː/", "A tall tree stands nearby.", "tree"],
+  ["flower", "花", "/ˈflaʊər/", "She picked a flower.", "flower"],
+  ["animal", "動物", "/ˈænəməl/", "That animal lives in Africa.", "animal"],
+  ["dog", "犬", "/dɔːg/", "The dog is barking.", "dog"],
+  ["cat", "猫", "/kæt/", "The cat is sleeping.", "cat"],
+  ["bird", "鳥", "/bɜːrd/", "A bird is singing.", "bird"],
+  ["fish", "魚", "/fɪʃ/", "We caught three fish.", "fish"],
+  ["place", "場所", "/pleɪs/", "This is a quiet place.", "place"],
+  ["around", "～の周りに", "/əˈraʊnd/", "We walked around the lake.", "around"],
+  ["near", "近くの", "/nɪr/", "The station is near our house.", "near"],
+  ["far", "遠い", "/fɑːr/", "The airport is far away.", "far"],
+  ["left", "左", "/left/", "Turn left at the corner.", "left"],
+  ["right", "右・正しい", "/raɪt/", "Take the right road.", "right"],
+  ["up", "上へ", "/ʌp/", "Please look up.", "up"],
+  ["down", "下へ", "/daʊn/", "Sit down, please.", "down"],
+  ["inside", "中に", "/ɪnˈsaɪd/", "Wait inside.", "inside"],
+  ["outside", "外に", "/ˌaʊtˈsaɪd/", "The dog is outside.", "outside"],
+  ["before", "～の前に", "/bɪˈfɔːr/", "Eat before the movie.", "before"],
+  ["after", "～の後に", "/ˈæftər/", "We rested after dinner.", "after"],
+  ["always", "いつも", "/ˈɔːlweɪz/", "She always arrives early.", "always"],
+  ["often", "しばしば", "/ˈɔːfən/", "They often eat together.", "often"],
+  ["sometimes", "時々", "/səmˈtaɪmz/", "I sometimes walk to work.", "sometimes"],
+  ["never", "決して～ない", "/ˈnevər/", "We never skip breakfast.", "never"],
+  ["usually", "たいてい", "/ˈjuːʒuəli/", "I usually wake up at six.", "usually"],
+  ["slow", "遅い・ゆっくり", "/sloʊ/", "Please speak slowly.", "slow"],
+  ["fast", "速い", "/fæst/", "The train is fast.", "fast"],
+  ["long", "長い", "/lɔːŋ/", "It was a long journey.", "long"],
+  ["short", "短い", "/ʃɔːrt/", "Today is a short lesson.", "short"],
+  ["high", "高い", "/haɪ/", "The building is very high.", "high"],
+  ["low", "低い", "/loʊ/", "Keep your voice low.", "low"],
+  ["young", "若い", "/jʌŋ/", "She looks very young.", "young"],
+  ["beautiful", "美しい", "/ˈbjuːtɪfəl/", "The view is beautiful.", "beautiful"],
+  ["clean", "きれいな", "/kliːn/", "Please keep the room clean.", "clean"],
+  ["dirty", "汚れた", "/ˈdɜːrti/", "My shoes are dirty.", "dirty"],
+  ["strong", "強い", "/strɔːŋ/", "He has strong hands.", "strong"],
+  ["weak", "弱い", "/wiːk/", "I feel weak today.", "weak"],
+  ["rich", "裕福な・豊かな", "/rɪtʃ/", "They live in a rich country.", "rich"],
+  ["poor", "貧しい", "/pʊr/", "The poor family needed help.", "poor"],
+  ["interesting", "興味深い", "/ˈɪntrəstɪŋ/", "The lesson is interesting.", "interesting"],
+  ["boring", "退屈な", "/ˈbɔːrɪŋ/", "The lecture was boring.", "boring"],
+  ["busy", "忙しい", "/ˈbɪzi/", "I am busy this week.", "busy"],
+  ["free", "暇な・無料の", "/friː/", "Are you free tonight?", "free"],
+  ["same", "同じ", "/seɪm/", "We have the same bag.", "same"],
+  ["different", "違う", "/ˈdɪfrənt/", "This answer is different.", "different"],
+  ["early", "早い", "/ˈɜːrli/", "She arrived early.", "early"],
+  ["late", "遅い", "/leɪt/", "They were late for class.", "late"],
+  ["ready", "準備できている", "/ˈredi/", "Are you ready to leave?", "ready"],
+  ["safe", "安全な", "/seɪf/", "Keep away from unsafe areas.", "safe"],
+  ["danger", "危険", "/ˈdeɪndʒər/", "The sign warns of danger.", "danger"],
+  ["help", "助ける・助け", "/help/", "Can you help me?", "help"],
+  ["buy", "買う", "/baɪ/", "I want to buy a bicycle.", "buy"],
+  ["sell", "売る", "/sel/", "They sell fruit here.", "sell"],
+  ["pay", "支払う", "/peɪ/", "We will pay later.", "pay"],
+  ["find", "見つける", "/faɪnd/", "I found my glasses.", "find"],
+  ["lose", "なくす・負ける", "/luːz/", "Do not lose your ticket.", "lose"],
+  ["keep", "保つ・続ける", "/kiːp/", "Keep this letter safe.", "keep"],
+  ["bring", "持って来る", "/brɪŋ/", "Please bring a jacket.", "bring"],
+  ["send", "送る", "/send/", "Send me a message.", "send"],
+  ["call", "呼ぶ・電話する", "/kɔːl/", "I will call you tomorrow.", "call"],
+  ["ask", "尋ねる", "/æsk/", "Ask the teacher for help.", "ask"],
+  ["tell", "話す・伝える", "/tel/", "Tell me the truth.", "tell"],
+  ["show", "見せる", "/ʃoʊ/", "Show me the map.", "show"],
+  ["meet", "会う", "/miːt/", "Let's meet at the station.", "meet"],
+  ["feel", "感じる", "/fiːl/", "I feel tired.", "feel"],
+  ["remember", "覚えている", "/rɪˈmembər/", "Remember this address.", "remember"],
+  ["forget", "忘れる", "/fərˈget/", "Do not forget your keys.", "forget"],
+  ["learn", "学ぶ", "/lɜːrn/", "We learn new words.", "learn"],
+  ["study", "勉強する", "/ˈstʌdi/", "She studies every evening.", "study"],
+  ["teach", "教える", "/tiːtʃ/", "He teaches mathematics.", "teach"],
+  ["start", "始める", "/stɑːrt/", "The meeting starts soon.", "start"],
+  ["finish", "終える", "/ˈfɪnɪʃ/", "I finished the work.", "finish"],
+  ["stop", "止まる・止める", "/stɑːp/", "Stop at the red light.", "stop"],
+  ["wait", "待つ", "/weɪt/", "Please wait here.", "wait"],
+  ["try", "試す", "/traɪ/", "Try the new restaurant.", "try"],
+  ["use", "使う", "/juːz/", "Use this tool carefully.", "use"],
+  ["change", "変える・変わる", "/tʃeɪndʒ/", "The weather will change.", "change"],
+  ["move", "動く・引っ越す", "/muːv/", "We move to Tokyo.", "move"],
+  ["live", "住む・生きる", "/lɪv/", "I live near the park.", "live"],
+  ["grow", "成長する", "/groʊ/", "The plants grow quickly.", "grow"],
+  ["cook", "料理する", "/kʊk/", "My mother cooks dinner.", "cook"],
+  ["wash", "洗う", "/wɑːʃ/", "Wash your hands.", "wash"],
+  ["wear", "着る・身につける", "/wer/", "Wear a warm coat.", "wear"],
+  ["catch", "捕まえる", "/kætʃ/", "Catch the bus on time.", "catch"],
+  ["throw", "投げる", "/θroʊ/", "Throw the ball to me.", "throw"],
+  ["carry", "運ぶ", "/ˈkæri/", "Carry the box carefully.", "carry"],
+  ["pull", "引く", "/pʊl/", "Pull the door to open it.", "pull"],
+  ["push", "押す", "/pʊʃ/", "Push the button.", "push"],
+  ["fly", "飛ぶ", "/flaɪ/", "The airplane flies to Osaka.", "fly"],
+  ["ride", "乗る", "/raɪd/", "I ride a bicycle.", "ride"],
+  ["drive", "運転する", "/draɪv/", "He drives to work.", "drive"],
+  ["swim", "泳ぐ", "/swɪm/", "She can swim well.", "swim"],
+  ["jump", "跳ぶ", "/dʒʌmp/", "The cat jumped onto the table.", "jump"],
+  ["dance", "踊る", "/dæns/", "They dance at the party.", "dance"],
+  ["sing", "歌う", "/sɪŋ/", "The children sing a song.", "sing"],
+  ["laugh", "笑う", "/læf/", "Everyone laughed.", "laugh"],
+  ["cry", "泣く", "/kraɪ/", "The baby started to cry.", "cry"],
+  ["smile", "笑顔・微笑む", "/smaɪl/", "She gave me a smile.", "smile"],
+  ["love", "愛する", "/lʌv/", "I love my family.", "love"],
+  ["like", "好き", "/laɪk/", "I like reading.", "like"],
+  ["hate", "嫌う", "/heɪt/", "I hate waiting.", "hate"],
+  ["hope", "望む", "/hoʊp/", "I hope you are happy.", "hope"],
+  ["wish", "願う", "/wɪʃ/", "I wish you good luck.", "wish"],
+  ["believe", "信じる", "/bɪˈliːv/", "I believe you.", "believe"],
+  ["decide", "決める", "/dɪˈsaɪd/", "We decided to go.", "decide"],
+  ["choose", "選ぶ", "/tʃuːz/", "Choose the better answer.", "choose"],
+  ["agree", "賛成する", "/əˈgriː/", "I agree with you.", "agree"]
 ];
 
 const seedWords = foundationalWords.map(([word, meaning, pronunciation, example, id], index) => ({
@@ -122,10 +334,49 @@ function addDays(date, days) {
   return next;
 }
 
-function loadState() {
+function openDatabase() {
+  if (dbReady) return dbReady;
+  dbReady = new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) {
+      resolve(null);
+      return;
+    }
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(DB_STORE)) {
+        request.result.createObjectStore(DB_STORE);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  return dbReady;
+}
+
+async function readDeviceState() {
+  try {
+    const db = await openDatabase();
+    if (db) {
+      const stored = await new Promise((resolve, reject) => {
+        const transaction = db.transaction(DB_STORE, "readonly");
+        const request = transaction.objectStore(DB_STORE).get(STORAGE_KEY);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      if (stored) return stored;
+    }
+  } catch (error) {
+    console.warn("IndexedDBからデータを読み込めませんでした。", error);
+  }
+
   const stored = localStorage.getItem(STORAGE_KEY);
+  return stored ? JSON.parse(stored) : null;
+}
+
+async function loadState() {
+  const stored = await readDeviceState();
   if (stored) {
-    const parsed = JSON.parse(stored);
+    const parsed = stored;
     const existingIds = new Set(parsed.words.map((word) => word.id));
     const missingSeedWords = seedWords.filter((word) => !existingIds.has(word.id));
     parsed.words = [...missingSeedWords, ...parsed.words];
@@ -140,14 +391,25 @@ function loadState() {
     theme: "light"
   };
 }
-
-let state = loadState();
+let state = {
+  words: seedWords,
+  progress: {},
+  history: {},
+  theme: "light"
+};
 let currentIndex = 0;
 
 const $ = (id) => document.getElementById(id);
 
 function save() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  openDatabase().then((db) => {
+    if (!db) return;
+    const transaction = db.transaction(DB_STORE, "readwrite");
+    transaction.objectStore(DB_STORE).put(state, STORAGE_KEY);
+  }).catch((error) => {
+    console.warn("デバイスへの保存に失敗しました。", error);
+  });
 }
 
 function dueWords() {
@@ -321,6 +583,51 @@ $("soundButton").addEventListener("click", () => {
 
 $("addButton").addEventListener("click", () => openWordDialog());
 $("searchInput").addEventListener("input", renderWords);
+$("dialogCloseButton").addEventListener("click", () => $("wordDialog").close());
+function downloadState() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `word-keep-${todayKey()}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function importState(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result));
+      if (!Array.isArray(parsed.words) || typeof parsed.progress !== "object" || typeof parsed.history !== "object") {
+        throw new Error("Invalid Word Keep backup");
+      }
+      state = {
+        words: parsed.words,
+        progress: parsed.progress,
+        history: parsed.history,
+        theme: parsed.theme === "dark" ? "dark" : "light"
+      };
+      save();
+      document.body.classList.toggle("dark", state.theme === "dark");
+      currentIndex = 0;
+      renderWords();
+      renderLearn();
+      renderStats();
+    } catch (error) {
+      alert("有効なWord Keepのバックアップファイルではありません。");
+    }
+  };
+  reader.readAsText(file);
+}
+
+$("exportButton").addEventListener("click", downloadState);
+$("importInput").addEventListener("change", (event) => {
+  const file = event.target.files?.[0];
+  if (file) importState(file);
+  event.target.value = "";
+});
+$("importButton").addEventListener("click", () => $("importInput").click());
 
 $("wordForm").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -373,7 +680,11 @@ $("themeButton").addEventListener("click", () => {
   save();
 });
 
-if (state.theme === "dark") document.body.classList.add("dark");
-renderWords();
-renderLearn();
-renderStats();
+loadState().then((loadedState) => {
+  state = loadedState;
+  if (state.theme === "dark") document.body.classList.add("dark");
+  save();
+  renderWords();
+  renderLearn();
+  renderStats();
+});

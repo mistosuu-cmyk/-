@@ -77,7 +77,12 @@
             <span aria-hidden="true">⌕</span>
             <input id="searchInput" type="search" placeholder="単語を検索" />
           </label>
-          <button class="primary-button compact" id="addButton" type="button">＋ 単語を追加</button>
+          <div class="toolbar-actions">
+            <button class="secondary-button compact" id="exportButton" type="button">書き出し</button>
+            <button class="secondary-button compact" id="importButton" type="button">復元</button>
+            <input id="importInput" type="file" accept="application/json,.json" hidden />
+            <button class="primary-button compact" id="addButton" type="button">＋ 単語を追加</button>
+          </div>
         </div>
         <div class="word-list" id="wordList"></div>
       </section>
@@ -102,7 +107,7 @@
       <form method="dialog" id="wordForm">
         <div class="dialog-head">
           <h2 id="dialogTitle">単語を追加</h2>
-          <button class="icon-button small" value="cancel" aria-label="閉じる">×</button>
+          <button class="icon-button small" id="dialogCloseButton" type="button" aria-label="閉じる">×</button>
         </div>
         <input type="hidden" id="editId" />
         <label>単語<input id="wordInput" required autocomplete="off" /></label>
