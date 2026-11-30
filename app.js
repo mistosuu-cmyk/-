@@ -377,8 +377,12 @@ async function loadState() {
   const stored = await readDeviceState();
   if (stored) {
     const parsed = stored;
+    parsed.words = removeDuplicateWords(parsed.words);
     const existingIds = new Set(parsed.words.map((word) => word.id));
-    const missingSeedWords = seedWords.filter((word) => !existingIds.has(word.id));
+    const existingWords = new Set(parsed.words.map((word) => normalizeWord(word.word)));
+    const missingSeedWords = seedWords.filter((word) =>
+      !existingIds.has(word.id) && !existingWords.has(normalizeWord(word.word))
+    );
     parsed.words = [...missingSeedWords, ...parsed.words];
     parsed.progress ||= {};
     parsed.history ||= {};
@@ -538,6 +542,27 @@ function escapeHtml(value) {
   return element.innerHTML;
 }
 
+function normalizeWord(value) {
+  return value.trim().toLocaleLowerCase();
+}
+
+function removeDuplicateWords(words) {
+  const seen = new Set();
+  return words.filter((item) => {
+    const normalized = normalizeWord(item.word);
+    if (seen.has(normalized)) return false;
+    seen.add(normalized);
+    return true;
+  });
+}
+
+function hasDuplicateWord(word, exceptId = "") {
+  const normalized = normalizeWord(word);
+  return state.words.some((item) =>
+    item.id !== exceptId && normalizeWord(item.word) === normalized
+  );
+}
+
 function openWordDialog(word = null) {
   $("editId").value = word?.id || "";
   $("dialogTitle").textContent = word ? "単語を編集" : "単語を追加";
@@ -603,7 +628,7 @@ function importState(file) {
         throw new Error("Invalid Word Keep backup");
       }
       state = {
-        words: parsed.words,
+        words: removeDuplicateWords(parsed.words),
         progress: parsed.progress,
         history: parsed.history,
         theme: parsed.theme === "dark" ? "dark" : "light"
@@ -641,9 +666,17 @@ $("wordForm").addEventListener("submit", (event) => {
   if (!values.word || !values.meaning) return;
 
   if (id) {
+    if (hasDuplicateWord(values.word, id)) {
+      alert(`「${values.word}」はすでに登録されています。`);
+      return;
+    }
     const word = state.words.find((item) => item.id === id);
     Object.assign(word, values);
   } else {
+    if (hasDuplicateWord(values.word)) {
+      alert(`「${values.word}」はすでに登録されています。`);
+      return;
+    }
     state.words.unshift({
       id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
       ...values,
