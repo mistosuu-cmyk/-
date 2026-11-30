@@ -1,11 +1,116 @@
 const STORAGE_KEY = "wordKeep.v1";
 
-const seedWords = [
-  { id: "seed-1", word: "ephemeral", meaning: "短い間だけ存在する", pronunciation: "/ɪˈfemərəl/", example: "The ephemeral beauty of cherry blossoms.", interval: 0, repetitions: 0, ease: 2.5, due: "" },
-  { id: "seed-2", word: "resilient", meaning: "回復力のある", pronunciation: "/rɪˈzɪliənt/", example: "A resilient person adapts quickly.", interval: 0, repetitions: 0, ease: 2.5, due: "" },
-  { id: "seed-3", word: "meticulous", meaning: "細心の注意を払う", pronunciation: "/məˈtɪkjələs/", example: "She kept meticulous records.", interval: 0, repetitions: 0, ease: 2.5, due: "" },
-  { id: "seed-4", word: "serendipity", meaning: "偶然の幸運な発見", pronunciation: "/ˌserənˈdɪpəti/", example: "Finding the cafe was pure serendipity.", interval: 0, repetitions: 0, ease: 2.5, due: "" }
+const foundationalWords = [
+  ["hello", "こんにちは", "/həˈloʊ/", "Hello, how are you?", "hello"],
+  ["goodbye", "さようなら", "/ˌgʊdˈbaɪ/", "We said goodbye at the station.", "goodbye"],
+  ["yes", "はい", "/jes/", "Yes, I understand.", "yes"],
+  ["no", "いいえ", "/noʊ/", "No, thank you.", "no"],
+  ["please", "お願いします", "/pliːz/", "Please help me.", "please"],
+  ["thank", "感謝する", "/θæŋk/", "I thank you for your help.", "thank"],
+  ["friend", "友達", "/frend/", "She is my friend.", "friend"],
+  ["family", "家族", "/ˈfæməli/", "My family lives nearby.", "family"],
+  ["house", "家", "/haʊs/", "Our house has a garden.", "house"],
+  ["home", "家・自宅", "/hoʊm/", "I am going home.", "home"],
+  ["school", "学校", "/skuːl/", "The children go to school.", "school"],
+  ["water", "水", "/ˈwɔːtər/", "Please drink some water.", "water"],
+  ["food", "食べ物", "/fuːd/", "This food tastes good.", "food"],
+  ["book", "本", "/bʊk/", "I read a book every night.", "book"],
+  ["time", "時間", "/taɪm/", "What time is it?", "time"],
+  ["day", "日", "/deɪ/", "It was a sunny day.", "day"],
+  ["night", "夜", "/naɪt/", "The stars appear at night.", "night"],
+  ["year", "年", "/jɪr/", "This year went quickly.", "year"],
+  ["people", "人々", "/ˈpiːpəl/", "Many people visited the park.", "people"],
+  ["person", "人", "/ˈpɜːrsən/", "One person is waiting outside.", "person"],
+  ["woman", "女性", "/ˈwʊmən/", "The woman is my teacher.", "woman"],
+  ["man", "男性", "/mæn/", "The man smiled.", "man"],
+  ["child", "子供", "/tʃaɪld/", "The child is reading.", "child"],
+  ["mother", "母", "/ˈmʌðər/", "My mother makes dinner.", "mother"],
+  ["father", "父", "/ˈfɑːðər/", "His father works in Tokyo.", "father"],
+  ["boy", "男の子", "/bɔɪ/", "The boy plays soccer.", "boy"],
+  ["girl", "女の子", "/gɜːrl/", "The girl has a red bag.", "girl"],
+  ["name", "名前", "/neɪm/", "What is your name?", "name"],
+  ["good", "良い", "/gʊd/", "It is a good idea.", "good"],
+  ["bad", "悪い", "/bæd/", "The weather is bad.", "bad"],
+  ["big", "大きい", "/bɪg/", "They live in a big house.", "big"],
+  ["small", "小さい", "/smɔːl/", "There is a small cafe nearby.", "small"],
+  ["new", "新しい", "/nuː/", "She bought a new car.", "new"],
+  ["old", "古い・年上の", "/oʊld/", "This is an old building.", "old"],
+  ["hot", "暑い・熱い", "/hɑːt/", "The soup is hot.", "hot"],
+  ["cold", "寒い・冷たい", "/koʊld/", "The water is cold.", "cold"],
+  ["happy", "幸せな", "/ˈhæpi/", "They are happy together.", "happy"],
+  ["sad", "悲しい", "/sæd/", "The sad movie made me cry.", "sad"],
+  ["easy", "簡単な", "/ˈiːzi/", "This exercise is easy.", "easy"],
+  ["difficult", "難しい", "/ˈdɪfɪkəlt/", "The question is difficult.", "difficult"],
+  ["look", "見る", "/lʊk/", "Look at this picture.", "look"],
+  ["see", "見る・理解する", "/siː/", "I can see the mountains.", "see"],
+  ["say", "言う", "/seɪ/", "She said my name.", "say"],
+  ["go", "行く", "/goʊ/", "They go to work by train.", "go"],
+  ["come", "来る", "/kʌm/", "Please come here.", "come"],
+  ["have", "持っている", "/hæv/", "I have two brothers.", "have"],
+  ["make", "作る", "/meɪk/", "We make bread at home.", "make"],
+  ["take", "取る・連れて行く", "/teɪk/", "Take the bus to the park.", "take"],
+  ["give", "与える", "/gɪv/", "Please give me the book.", "give"],
+  ["know", "知っている", "/noʊ/", "I know her name.", "know"],
+  ["think", "考える", "/θɪŋk/", "I think about it often.", "think"],
+  ["want", "欲しい・～したい", "/wɑːnt/", "I want a cup of tea.", "want"],
+  ["need", "必要とする", "/niːd/", "We need some help.", "need"],
+  ["eat", "食べる", "/iːt/", "We eat dinner at seven.", "eat"],
+  ["drink", "飲む", "/drɪŋk/", "Please drink slowly.", "drink"],
+  ["sleep", "眠る", "/sliːp/", "The baby sleeps well.", "sleep"],
+  ["work", "働く・仕事", "/wɜːrk/", "I work in Osaka.", "work"],
+  ["play", "遊ぶ・演じる", "/pleɪ/", "The children play outside.", "play"],
+  ["read", "読む", "/riːd/", "He reads every morning.", "read"],
+  ["write", "書く", "/raɪt/", "Write your name here.", "write"],
+  ["speak", "話す", "/spiːk/", "She speaks English.", "speak"],
+  ["listen", "聞く", "/ˈlɪsən/", "Listen carefully.", "listen"],
+  ["run", "走る", "/rʌn/", "The dog runs fast.", "run"],
+  ["walk", "歩く", "/wɔːk/", "We walk to the station.", "walk"],
+  ["open", "開ける", "/ˈoʊpən/", "Open the window.", "open"],
+  ["close", "閉める", "/kloʊz/", "Please close the door.", "close"],
+  ["red", "赤", "/red/", "She is wearing a red shirt.", "red"],
+  ["blue", "青", "/bluː/", "The sky is blue.", "blue"],
+  ["green", "緑", "/griːn/", "Green is my favorite color.", "green"],
+  ["black", "黒", "/blæk/", "He bought a black coat.", "black"],
+  ["white", "白", "/waɪt/", "The wall is white.", "white"],
+  ["one", "1", "/wʌn/", "I have one sister.", "one"],
+  ["two", "2", "/tuː/", "We need two tickets.", "two"],
+  ["three", "3", "/θriː/", "There are three chairs.", "three"],
+  ["morning", "朝", "/ˈmɔːrnɪŋ/", "I exercise in the morning.", "morning"],
+  ["afternoon", "午後", "/ˌæftərˈnuːn/", "Meet me in the afternoon.", "afternoon"],
+  ["today", "今日", "/təˈdeɪ/", "Today is Monday.", "today"],
+  ["tomorrow", "明日", "/təˈmɑːroʊ/", "We will leave tomorrow.", "tomorrow"],
+  ["yesterday", "昨日", "/ˈjestərdeɪ/", "It rained yesterday.", "yesterday"],
+  ["here", "ここで・ここへ", "/hɪr/", "Sit here, please.", "here"],
+  ["there", "そこ・あそこ", "/ðer/", "The station is there.", "there"],
+  ["where", "どこ", "/wer/", "Where is the hotel?", "where"],
+  ["what", "何", "/wʌt/", "What is this?", "what"],
+  ["when", "いつ", "/wen/", "When does the train leave?", "when"],
+  ["why", "なぜ", "/waɪ/", "Why are you late?", "why"],
+  ["who", "誰", "/huː/", "Who called me?", "who"],
+  ["how", "どのように", "/haʊ/", "How does this work?", "how"],
+  ["car", "車", "/kɑːr/", "He drives a small car.", "car"],
+  ["train", "列車", "/treɪn/", "The train arrives at 8.", "train"],
+  ["bus", "バス", "/bʌs/", "I take the bus to work.", "bus"],
+  ["station", "駅", "/ˈsteɪʃən/", "The station is near here.", "station"],
+  ["store", "店", "/stɔːr/", "The store closes at 10.", "store"],
+  ["city", "都市", "/ˈsɪti/", "Tokyo is a large city.", "city"],
+  ["country", "国・田舎", "/ˈkʌntri/", "Japan is a beautiful country.", "country"],
+  ["money", "お金", "/ˈmʌni/", "I have no money.", "money"],
+  ["phone", "電話", "/foʊn/", "Please answer the phone.", "phone"],
+  ["computer", "コンピューター", "/kəmˈpjuːtər/", "My computer is slow.", "computer"]
 ];
+
+const seedWords = foundationalWords.map(([word, meaning, pronunciation, example, id], index) => ({
+  id: `foundation-${id || index}`,
+  word,
+  meaning,
+  pronunciation,
+  example,
+  interval: 0,
+  repetitions: 0,
+  ease: 2.5,
+  due: ""
+}));
 
 function todayKey(date = new Date()) {
   return date.toISOString().slice(0, 10);
@@ -19,7 +124,15 @@ function addDays(date, days) {
 
 function loadState() {
   const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored) return JSON.parse(stored);
+  if (stored) {
+    const parsed = JSON.parse(stored);
+    const existingIds = new Set(parsed.words.map((word) => word.id));
+    const missingSeedWords = seedWords.filter((word) => !existingIds.has(word.id));
+    parsed.words = [...missingSeedWords, ...parsed.words];
+    parsed.progress ||= {};
+    parsed.history ||= {};
+    return parsed;
+  }
   return {
     words: seedWords,
     progress: {},
@@ -67,8 +180,8 @@ function renderLearn() {
 function renderOverview() {
   const today = todayKey();
   const learnedToday = state.progress[today] || 0;
-  const percent = Math.min(100, Math.round((learnedToday / 20) * 100));
-  $("progressValue").textContent = `${percent}%`;
+  const percent = learnedToday > 0 ? 100 : 0;
+  $("progressValue").textContent = `${learnedToday}語`;
   $("progressRing").style.setProperty("--progress", percent);
   $("dailyCount").textContent = learnedToday;
   $("goalFill").style.width = `${percent}%`;
