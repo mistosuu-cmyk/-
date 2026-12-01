@@ -139,12 +139,13 @@ h1 { font-size: clamp(42px, 7vw, 68px); font-weight: 500; letter-spacing: -.04em
 }
 
 .study-card { min-height: 420px; padding: 28px; display: flex; flex-direction: column; }
+.study-card [hidden] { display: none !important; }
 .card-head { display: flex; justify-content: space-between; align-items: center; }
 .level { color: var(--green); font-size: 11px; letter-spacing: .12em; }
-.word-area { text-align: center; margin: auto 0; }
+.word-area { text-align: center; margin: auto 0 24px; }
 .word { margin: 0; font-family: Georgia, serif; font-size: clamp(46px, 8vw, 72px); }
 .pronunciation { color: var(--muted); margin: 10px 0 0; }
-.answer-area { text-align: center; margin: auto 0 22px; }
+.answer-area { text-align: center; margin: 0 0 22px; }
 .meaning { margin: 0 0 12px; font-size: 27px; }
 .example { margin: 0; color: var(--muted); font-style: italic; }
 
@@ -158,10 +159,10 @@ h1 { font-size: clamp(42px, 7vw, 68px); font-weight: 500; letter-spacing: -.04em
   font-weight: 700;
 }
 .primary-button:hover { background: var(--green-dark); }
-.study-card > .primary-button { width: 100%; }
+.study-card > .primary-button { width: 100%; margin-top: auto; }
 .primary-button.compact { min-height: 42px; white-space: nowrap; }
 
-.rating-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.rating-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: auto; }
 .rating-buttons button {
   min-height: 48px;
   border: 1px solid var(--line);
