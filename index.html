@@ -29,6 +29,7 @@
 
       <nav class="tabs" aria-label="メインメニュー">
         <button class="tab active" type="button" data-view="learn">復習</button>
+        <button class="tab" type="button" data-view="quiz">テスト</button>
         <button class="tab" type="button" data-view="words">単語帳</button>
         <button class="tab" type="button" data-view="stats">記録</button>
       </nav>
@@ -71,6 +72,50 @@
         </div>
       </section>
 
+      <section class="view" id="quizView">
+        <div id="quizHome">
+          <div class="quiz-heading">
+            <p class="eyebrow">CHECK YOUR KNOWLEDGE</p>
+            <h2>単語テスト</h2>
+            <p>単語帳の登録単語から出題します。</p>
+          </div>
+          <div class="quiz-modes">
+            <button class="card quiz-mode" type="button" data-quiz-mode="meaning">
+              <strong>意味を答える</strong>
+              <span>英単語を見て、日本語の意味を選びます。</span>
+            </button>
+            <button class="card quiz-mode" type="button" data-quiz-mode="spelling">
+              <strong>スペルを答える</strong>
+              <span>日本語の意味を見て、英単語を入力します。</span>
+            </button>
+          </div>
+          <p class="quiz-availability" id="quizAvailability" aria-live="polite"></p>
+        </div>
+
+        <article class="card quiz-card" id="quizCard" hidden>
+          <div class="quiz-card-head">
+            <span id="quizProgress"></span>
+            <button class="secondary-button compact" id="quizBackButton" type="button">モード選択へ</button>
+          </div>
+          <p class="panel-label" id="quizType"></p>
+          <h2 class="quiz-prompt" id="quizPrompt"></h2>
+          <div class="quiz-choices" id="quizChoices" hidden></div>
+          <div class="quiz-spelling" id="quizSpellingArea" hidden>
+            <label for="spellingInput">英単語を入力</label>
+            <div class="quiz-spelling-row">
+              <input id="spellingInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" />
+              <button class="primary-button" id="submitSpellingButton" type="button">回答する</button>
+            </div>
+          </div>
+          <p class="quiz-feedback" id="quizFeedback" aria-live="polite"></p>
+          <button class="primary-button quiz-next" id="quizNextButton" type="button" hidden>次の問題</button>
+          <div class="quiz-result" id="quizResult" hidden>
+            <strong id="quizScore"></strong>
+            <button class="primary-button" id="quizRetryButton" type="button">もう一度挑戦</button>
+          </div>
+        </article>
+      </section>
+
       <section class="view" id="wordsView">
         <div class="toolbar">
           <label class="search">
@@ -81,9 +126,11 @@
             <button class="secondary-button compact" id="exportButton" type="button">書き出し</button>
             <button class="secondary-button compact" id="importButton" type="button">復元</button>
             <input id="importInput" type="file" accept="application/json,.json" hidden />
+            <button class="secondary-button compact danger-button" id="deleteAllButton" type="button" disabled>すべて削除</button>
             <button class="primary-button compact" id="addButton" type="button">＋ 単語を追加</button>
           </div>
         </div>
+        <p class="word-list-help">「除外」を選ぶと、単語帳に残したまま復習・テストに出なくなります。</p>
         <div class="word-list" id="wordList"></div>
       </section>
 

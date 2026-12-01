@@ -378,12 +378,15 @@ async function loadState() {
   if (stored) {
     const parsed = stored;
     parsed.words = removeDuplicateWords(parsed.words);
-    const existingIds = new Set(parsed.words.map((word) => word.id));
-    const existingWords = new Set(parsed.words.map((word) => normalizeWord(word.word)));
-    const missingSeedWords = seedWords.filter((word) =>
-      !existingIds.has(word.id) && !existingWords.has(normalizeWord(word.word))
-    );
-    parsed.words = [...missingSeedWords, ...parsed.words];
+    if (!parsed.seedWordsAdded) {
+      const existingIds = new Set(parsed.words.map((word) => word.id));
+      const existingWords = new Set(parsed.words.map((word) => normalizeWord(word.word)));
+      const missingSeedWords = seedWords.filter((word) =>
+        !existingIds.has(word.id) && !existingWords.has(normalizeWord(word.word))
+      );
+      parsed.words = [...missingSeedWords, ...parsed.words];
+      parsed.seedWordsAdded = true;
+    }
     parsed.progress ||= {};
     parsed.history ||= {};
     return parsed;
@@ -392,16 +395,19 @@ async function loadState() {
     words: seedWords,
     progress: {},
     history: {},
-    theme: "light"
+    theme: "light",
+    seedWordsAdded: true
   };
 }
 let state = {
   words: seedWords,
   progress: {},
   history: {},
-  theme: "light"
+  theme: "light",
+  seedWordsAdded: true
 };
 let currentIndex = 0;
+let quiz = { mode: "", words: [], index: 0, correct: 0, answered: false };
 
 const $ = (id) => document.getElementById(id);
 
@@ -416,9 +422,13 @@ function save() {
   });
 }
 
+function reviewableWords() {
+  return state.words.filter((word) => !word.excluded);
+}
+
 function dueWords() {
   const today = todayKey();
-  return state.words.filter((word) => !word.due || word.due <= today);
+  return reviewableWords().filter((word) => !word.due || word.due <= today);
 }
 
 function renderLearn() {
@@ -429,9 +439,12 @@ function renderLearn() {
   $("revealButton").hidden = false;
 
   if (!word) {
-    $("wordText").textContent = "お疲れさま";
-    $("pronunciationText").textContent = "今日の復習は完了です";
-    $("wordLevel").textContent = "DONE";
+    const hasReviewableWords = reviewableWords().length > 0;
+    $("wordText").textContent = hasReviewableWords ? "お疲れさま" : "復習対象なし";
+    $("pronunciationText").textContent = hasReviewableWords
+      ? "今日の復習は完了です"
+      : "単語帳から復習対象に戻せます";
+    $("wordLevel").textContent = hasReviewableWords ? "DONE" : "PAUSED";
     $("revealButton").hidden = true;
   } else {
     $("wordText").textContent = word.word;
@@ -498,16 +511,118 @@ function renderWords() {
     item.word.toLowerCase().includes(query) ||
     item.meaning.toLowerCase().includes(query)
   );
+  $("deleteAllButton").disabled = state.words.length === 0;
+  updateQuizAvailability();
   $("wordList").innerHTML = words.map((item) => `
-    <article class="word-row">
-      <strong>${escapeHtml(item.word)}</strong>
+    <article class="word-row${item.excluded ? " excluded" : ""}">
+      <div class="word-title">
+        <strong>${escapeHtml(item.word)}</strong>
+        <span class="word-status ${item.repetitions >= 3 ? "mastered" : "unmastered"}">${item.repetitions >= 3 ? "習得済み" : "未習得"}</span>
+        ${item.excluded ? `<span class="word-status excluded" title="復習・テストの対象外">対象外</span>` : ""}
+      </div>
       <span>${escapeHtml(item.meaning)}</span>
       <div class="row-actions">
         <button type="button" data-action="edit" data-id="${item.id}" aria-label="編集">✎</button>
+        <button class="word-exclusion-button" type="button" data-action="toggle-excluded" data-id="${item.id}" aria-label="${item.excluded ? "復習・テスト対象に戻す" : "復習・テストから除外する"}">${item.excluded ? "戻す" : "除外"}</button>
         <button type="button" data-action="delete" data-id="${item.id}" aria-label="削除">×</button>
       </div>
     </article>
   `).join("") || `<p class="panel-label">該当する単語がありません</p>`;
+}
+
+function shuffle(items) {
+  const shuffled = [...items];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+  }
+  return shuffled;
+}
+
+function updateQuizAvailability() {
+  const words = reviewableWords();
+  const meaningCount = new Set(words.map((word) => normalizeWord(word.meaning))).size;
+  const meaningDisabled = meaningCount < 2;
+  document.querySelector('[data-quiz-mode="meaning"]').disabled = meaningDisabled;
+  document.querySelector('[data-quiz-mode="spelling"]').disabled = words.length === 0;
+  $("quizAvailability").textContent = words.length === 0
+    ? "テスト対象の単語がありません。単語帳から対象に戻すか、新しい単語を登録してください。"
+    : meaningDisabled
+      ? "意味の問題には、異なる意味を持つ対象単語が2語以上必要です。"
+      : "";
+}
+
+function startQuiz(mode) {
+  const words = reviewableWords();
+  if (!words.length || (mode === "meaning" && new Set(words.map((word) => normalizeWord(word.meaning))).size < 2)) return;
+  quiz = { mode, words: shuffle(words), index: 0, correct: 0, answered: false };
+  $("quizHome").hidden = true;
+  $("quizCard").hidden = false;
+  renderQuizQuestion();
+}
+
+function resetQuizSession() {
+  quiz = { mode: "", words: [], index: 0, correct: 0, answered: false };
+  $("quizCard").hidden = true;
+  $("quizHome").hidden = false;
+}
+
+function renderQuizQuestion() {
+  if (quiz.index >= quiz.words.length) {
+    $("quizProgress").textContent = "結果";
+    $("quizType").textContent = quiz.mode === "meaning" ? "意味を答える" : "スペルを答える";
+    $("quizPrompt").textContent = "テスト完了";
+    $("quizChoices").hidden = true;
+    $("quizSpellingArea").hidden = true;
+    $("quizFeedback").textContent = "";
+    $("quizNextButton").hidden = true;
+    $("quizResult").hidden = false;
+    $("quizScore").textContent = `${quiz.words.length}問中 ${quiz.correct}問正解`;
+    return;
+  }
+
+  const word = quiz.words[quiz.index];
+  quiz.answered = false;
+  $("quizProgress").textContent = `${quiz.index + 1} / ${quiz.words.length}`;
+  $("quizType").textContent = quiz.mode === "meaning" ? "意味を答える" : "スペルを答える";
+  $("quizPrompt").textContent = quiz.mode === "meaning" ? word.word : word.meaning;
+  $("quizFeedback").textContent = "";
+  $("quizNextButton").hidden = true;
+  $("quizResult").hidden = true;
+
+  if (quiz.mode === "meaning") {
+    const correctMeaning = normalizeWord(word.meaning);
+    const alternatives = [...new Map(
+      reviewableWords()
+        .filter((item) => normalizeWord(item.meaning) !== correctMeaning)
+        .map((item) => [normalizeWord(item.meaning), item.meaning])
+    ).values()];
+    const distractors = shuffle(alternatives).slice(0, 3);
+    const choices = shuffle([word.meaning, ...distractors]);
+    $("quizChoices").innerHTML = choices.map((meaning) =>
+      `<button class="quiz-choice" type="button" data-correct="${normalizeWord(meaning) === correctMeaning}">${escapeHtml(meaning)}</button>`
+    ).join("");
+    $("quizChoices").hidden = false;
+    $("quizSpellingArea").hidden = true;
+  } else {
+    $("quizChoices").hidden = true;
+    $("quizSpellingArea").hidden = false;
+    $("spellingInput").value = "";
+    $("spellingInput").disabled = false;
+    $("submitSpellingButton").disabled = false;
+    $("spellingInput").focus();
+  }
+}
+
+function answerQuiz(isCorrect, correctAnswer) {
+  if (quiz.answered) return;
+  quiz.answered = true;
+  if (isCorrect) quiz.correct += 1;
+  $("quizFeedback").textContent = isCorrect
+    ? "正解です！"
+    : `不正解。正解は「${correctAnswer}」です。`;
+  $("quizNextButton").textContent = quiz.index === quiz.words.length - 1 ? "結果を見る" : "次の問題";
+  $("quizNextButton").hidden = false;
 }
 
 function renderStats() {
@@ -579,7 +694,7 @@ document.querySelectorAll(".tab").forEach((tab) => {
     document.querySelectorAll(".tab").forEach((item) => item.classList.remove("active"));
     document.querySelectorAll(".view").forEach((item) => item.classList.remove("active"));
     tab.classList.add("active");
-    $({ learn: "learnView", words: "wordsView", stats: "statsView" }[tab.dataset.view]).classList.add("active");
+    $({ learn: "learnView", quiz: "quizView", words: "wordsView", stats: "statsView" }[tab.dataset.view]).classList.add("active");
   });
 });
 
@@ -607,6 +722,52 @@ $("soundButton").addEventListener("click", () => {
 });
 
 $("addButton").addEventListener("click", () => openWordDialog());
+$("quizHome").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-quiz-mode]");
+  if (button && !button.disabled) startQuiz(button.dataset.quizMode);
+});
+$("quizChoices").addEventListener("click", (event) => {
+  const button = event.target.closest(".quiz-choice");
+  if (!button || quiz.answered) return;
+  $("quizChoices").querySelectorAll(".quiz-choice").forEach((choice) => {
+    choice.disabled = true;
+    if (choice.dataset.correct === "true") choice.classList.add("correct");
+    else if (choice === button) choice.classList.add("incorrect");
+  });
+  answerQuiz(button.dataset.correct === "true", quiz.words[quiz.index].meaning);
+});
+$("submitSpellingButton").addEventListener("click", () => {
+  if (quiz.answered) return;
+  const answer = $("spellingInput").value;
+  const word = quiz.words[quiz.index];
+  answerQuiz(normalizeWord(answer) === normalizeWord(word.word), word.word);
+  $("spellingInput").disabled = true;
+  $("submitSpellingButton").disabled = true;
+});
+$("spellingInput").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") $("submitSpellingButton").click();
+});
+$("quizNextButton").addEventListener("click", () => {
+  quiz.index += 1;
+  renderQuizQuestion();
+});
+$("quizBackButton").addEventListener("click", () => {
+  $("quizCard").hidden = true;
+  $("quizHome").hidden = false;
+});
+$("quizRetryButton").addEventListener("click", () => startQuiz(quiz.mode));
+$("deleteAllButton").addEventListener("click", () => {
+  const count = state.words.length;
+  if (!count || !confirm(`登録されている${count}語をすべて削除しますか？この操作は取り消せません。`)) return;
+  state.words = [];
+  state.seedWordsAdded = true;
+  currentIndex = 0;
+  resetQuizSession();
+  save();
+  renderWords();
+  renderLearn();
+  renderStats();
+});
 $("searchInput").addEventListener("input", renderWords);
 $("dialogCloseButton").addEventListener("click", () => $("wordDialog").close());
 function downloadState() {
@@ -631,8 +792,10 @@ function importState(file) {
         words: removeDuplicateWords(parsed.words),
         progress: parsed.progress,
         history: parsed.history,
-        theme: parsed.theme === "dark" ? "dark" : "light"
+        theme: parsed.theme === "dark" ? "dark" : "light",
+        seedWordsAdded: true
       };
+      resetQuizSession();
       save();
       document.body.classList.toggle("dark", state.theme === "dark");
       currentIndex = 0;
@@ -683,7 +846,8 @@ $("wordForm").addEventListener("submit", (event) => {
       interval: 0,
       repetitions: 0,
       ease: 2.5,
-      due: ""
+      due: "",
+      excluded: false
     });
   }
   save();
@@ -697,9 +861,19 @@ $("wordList").addEventListener("click", (event) => {
   const button = event.target.closest("button[data-action]");
   if (!button) return;
   const word = state.words.find((item) => item.id === button.dataset.id);
+  if (!word) return;
   if (button.dataset.action === "edit") openWordDialog(word);
+  if (button.dataset.action === "toggle-excluded") {
+    word.excluded = !word.excluded;
+    resetQuizSession();
+    save();
+    renderWords();
+    renderLearn();
+    renderStats();
+  }
   if (button.dataset.action === "delete" && confirm(`「${word.word}」を削除しますか？`)) {
     state.words = state.words.filter((item) => item.id !== word.id);
+    resetQuizSession();
     save();
     renderWords();
     renderLearn();
