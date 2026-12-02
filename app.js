@@ -320,6 +320,7 @@ const seedWords = foundationalWords.map(([word, meaning, pronunciation, example,
   example,
   interval: 0,
   repetitions: 0,
+  goodCount: 0,
   ease: 2.5,
   due: ""
 }));
@@ -389,12 +390,14 @@ async function loadState() {
     }
     parsed.progress ||= {};
     parsed.history ||= {};
+    parsed.reviewLog ||= {};
     return parsed;
   }
   return {
     words: seedWords,
     progress: {},
     history: {},
+    reviewLog: {},
     theme: "light",
     seedWordsAdded: true
   };
@@ -403,6 +406,7 @@ let state = {
   words: seedWords,
   progress: {},
   history: {},
+  reviewLog: {},
   theme: "light",
   seedWordsAdded: true
 };
@@ -456,6 +460,26 @@ function renderLearn() {
   renderOverview();
 }
 
+function renderReviewLog() {
+  const todayRatings = state.reviewLog[todayKey()] || {};
+  [
+    ["good", "goodRatingList", "goodRatingCount"],
+    ["again", "againRatingList", "againRatingCount"],
+    ["hard", "hardRatingList", "hardRatingCount"]
+  ].forEach(([rating, listId, countId]) => {
+    const entries = todayRatings[rating] || [];
+    $(countId).textContent = entries.length;
+    $(listId).innerHTML = entries.length
+      ? entries.map((entry) => `
+        <li>
+          <div><strong>${escapeHtml(entry.word)}</strong><span>${escapeHtml(entry.meaning)}</span></div>
+          <button type="button" data-action="undo-rating" data-rating="${rating}" data-entry-id="${escapeHtml(entry.id || "")}" title="${entry.previousState ? "回答を取り消して、押す前の状態に戻します" : "この記録には押す前の状態が保存されていません"}" ${entry.previousState ? "" : "disabled"}>取り消す</button>
+        </li>
+      `).join("")
+      : `<li class="rating-log-empty">まだありません</li>`;
+  });
+}
+
 function renderOverview() {
   const today = todayKey();
   const learnedToday = state.progress[today] || 0;
@@ -485,6 +509,17 @@ function calculateStreak() {
 
 function scheduleWord(word, rating) {
   const today = new Date();
+  const entryId = crypto.randomUUID
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const previousState = {
+    interval: word.interval || 0,
+    repetitions: word.repetitions || 0,
+    goodCount: word.goodCount || 0,
+    due: word.due || "",
+    excluded: Boolean(word.excluded),
+    lastRatingId: word.lastRatingId || ""
+  };
   if (rating === "again") {
     word.interval = 0;
     word.repetitions = 0;
@@ -494,14 +529,57 @@ function scheduleWord(word, rating) {
     word.excluded = true;
   } else {
     word.repetitions += 1;
+    word.goodCount = (word.goodCount || 0) + 1;
     word.interval = word.repetitions === 1 ? 1 : word.repetitions === 2 ? 3 : Math.round(word.interval * word.ease);
   }
   if (rating !== "hard") word.due = todayKey(addDays(today, word.interval));
+  word.lastRatingId = entryId;
+  const dateKey = todayKey(today);
+  const todayRatings = state.reviewLog[dateKey] ||= { good: [], again: [], hard: [] };
+  const ratedWords = todayRatings[rating] ||= [];
+  ratedWords.unshift({ id: entryId, wordId: word.id, word: word.word, meaning: word.meaning, previousState });
   state.progress[todayKey()] = (state.progress[todayKey()] || 0) + 1;
   state.history[todayKey()] = (state.history[todayKey()] || 0) + 1;
   save();
   currentIndex += 1;
   renderLearn();
+  renderReviewLog();
+  renderStats();
+  renderWords();
+}
+
+function undoRating(rating, entryId) {
+  const dateKey = todayKey();
+  const ratings = state.reviewLog[dateKey];
+  const entries = ratings?.[rating];
+  const entryIndex = entries?.findIndex((entry) => entry.id === entryId) ?? -1;
+  if (entryIndex < 0) return;
+
+  const entry = entries[entryIndex];
+  if (!entry.previousState) {
+    alert("この記録は押す前の状態が保存されていないため、取り消せません。");
+    return;
+  }
+
+  const word = state.words.find((item) => item.id === entry.wordId);
+  if (word && word.lastRatingId !== entry.id) {
+    alert("この単語には後から押した回答があります。先に最新の回答を取り消してください。");
+    return;
+  }
+
+  if (word) Object.assign(word, entry.previousState);
+  entries.splice(entryIndex, 1);
+  state.progress[dateKey] = Math.max(0, (state.progress[dateKey] || 0) - 1);
+  state.history[dateKey] = Math.max(0, (state.history[dateKey] || 0) - 1);
+
+  if (word) {
+    const dueIndex = dueWords().findIndex((item) => item.id === word.id);
+    if (dueIndex >= 0) currentIndex = dueIndex;
+  }
+
+  save();
+  renderLearn();
+  renderReviewLog();
   renderStats();
   renderWords();
 }
@@ -518,7 +596,7 @@ function renderWords() {
     <article class="word-row${item.excluded ? " excluded" : ""}">
       <div class="word-title">
         <strong>${escapeHtml(item.word)}</strong>
-        <span class="word-status ${item.repetitions >= 3 ? "mastered" : "unmastered"}">${item.repetitions >= 3 ? "習得済み" : "未習得"}</span>
+        <span class="word-status ${item.goodCount >= 3 ? "mastered" : "unmastered"}">${item.goodCount >= 3 ? "習得済み" : "未習得"}</span>
         ${item.excluded ? `<span class="word-status excluded" title="復習・テストの対象外">対象外</span>` : ""}
       </div>
       <span>${escapeHtml(item.meaning)}</span>
@@ -627,7 +705,7 @@ function answerQuiz(isCorrect, correctAnswer) {
 }
 
 function renderStats() {
-  const mastered = state.words.filter((word) => word.repetitions >= 3).length;
+  const mastered = state.words.filter((word) => word.goodCount >= 3).length;
   $("totalWords").textContent = state.words.length;
   $("masteredWords").textContent = mastered;
   const total = Object.values(state.history).reduce((sum, value) => sum + value, 0);
@@ -727,6 +805,10 @@ $("ratingButtons").addEventListener("click", (event) => {
   const word = due[currentIndex % Math.max(due.length, 1)];
   if (word) scheduleWord(word, rating);
 });
+$("ratingLogGrid").addEventListener("click", (event) => {
+  const button = event.target.closest('button[data-action="undo-rating"]');
+  if (button && !button.disabled) undoRating(button.dataset.rating, button.dataset.entryId);
+});
 
 $("soundButton").addEventListener("click", () => {
   const due = dueWords();
@@ -792,6 +874,7 @@ $("deleteAllButton").addEventListener("click", () => {
   save();
   renderWords();
   renderLearn();
+  renderReviewLog();
   renderStats();
 });
 $("searchInput").addEventListener("input", renderWords);
@@ -818,6 +901,7 @@ function importState(file) {
         words: removeDuplicateWords(parsed.words),
         progress: parsed.progress,
         history: parsed.history,
+        reviewLog: parsed.reviewLog || {},
         theme: parsed.theme === "dark" ? "dark" : "light",
         seedWordsAdded: true
       };
@@ -827,6 +911,7 @@ function importState(file) {
       currentIndex = 0;
       renderWords();
       renderLearn();
+      renderReviewLog();
       renderStats();
     } catch (error) {
       alert("有効なWord Keepのバックアップファイルではありません。");
@@ -871,6 +956,7 @@ $("wordForm").addEventListener("submit", (event) => {
       ...values,
       interval: 0,
       repetitions: 0,
+      goodCount: 0,
       ease: 2.5,
       due: "",
       excluded: false
@@ -880,6 +966,7 @@ $("wordForm").addEventListener("submit", (event) => {
   $("wordDialog").close();
   renderWords();
   renderLearn();
+  renderReviewLog();
   renderStats();
 });
 
@@ -920,5 +1007,6 @@ loadState().then((loadedState) => {
   save();
   renderWords();
   renderLearn();
+  renderReviewLog();
   renderStats();
 });

@@ -184,6 +184,23 @@ h1 { font-size: clamp(42px, 7vw, 68px); font-weight: 500; letter-spacing: -.04em
 .daily-stats strong { font-size: 22px; }
 .daily-stats span { color: var(--muted); font-size: 12px; }
 
+.rating-log { margin-top: 20px; padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255, 253, 247, .82); }
+.rating-log-heading { margin-bottom: 18px; }
+.rating-log-heading h2 { font-size: 24px; }
+.rating-log-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.rating-log-group { min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.rating-log-group h3 { display: flex; justify-content: space-between; margin: 0 0 10px; font-size: 15px; }
+.rating-log-group h3 span { color: var(--muted); font-size: 13px; }
+.rating-log-group ul { display: grid; gap: 8px; max-height: 220px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.rating-log-group li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.rating-log-group li > div { display: grid; gap: 2px; min-width: 0; }
+.rating-log-group li strong { font-size: 14px; }
+.rating-log-group li span, .rating-log-empty { color: var(--muted); font-size: 12px; }
+.rating-log-group li button { border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--muted); padding: 5px 8px; font-size: 11px; white-space: nowrap; }
+.rating-log-group li button:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+.rating-log-group li button:disabled { cursor: not-allowed; opacity: .5; }
+.rating-log-group li.rating-log-empty { display: block; }
+
 .quiz-heading { margin-bottom: 20px; }
 .quiz-heading h2 { font-size: 32px; }
 .quiz-heading > p:last-child { color: var(--muted); }
@@ -335,6 +352,8 @@ body.dark {
   .learn-grid { grid-template-columns: 1fr; }
   .study-card { min-height: 390px; }
   .daily-panel { display: block; }
+  .rating-log { padding: 18px; }
+  .rating-log-grid { grid-template-columns: 1fr; }
   .quiz-modes, .quiz-choices { grid-template-columns: 1fr; }
   .quiz-card { padding: 20px; }
   .quiz-spelling-row { align-items: stretch; flex-direction: column; }
