@@ -489,13 +489,14 @@ function scheduleWord(word, rating) {
     word.interval = 0;
     word.repetitions = 0;
   } else if (rating === "hard") {
-    word.interval = Math.max(1, Math.round(word.interval * 1.2));
+    word.due = "";
     word.repetitions += 1;
+    word.excluded = true;
   } else {
     word.repetitions += 1;
     word.interval = word.repetitions === 1 ? 1 : word.repetitions === 2 ? 3 : Math.round(word.interval * word.ease);
   }
-  word.due = todayKey(addDays(today, word.interval));
+  if (rating !== "hard") word.due = todayKey(addDays(today, word.interval));
   state.progress[todayKey()] = (state.progress[todayKey()] || 0) + 1;
   state.history[todayKey()] = (state.history[todayKey()] || 0) + 1;
   save();
@@ -678,6 +679,21 @@ function hasDuplicateWord(word, exceptId = "") {
   );
 }
 
+function generateExampleSentence(word, meaning) {
+  const targetWord = word.trim().replace(/^to\s+/i, "");
+  const meaningText = meaning.trim();
+  const isVerb = /(?:する|[うくぐすつぬぶむる])$/u.test(meaningText) ||
+    /^(?:to\s+)?(?:be|have)$/i.test(word.trim());
+  const isFeeling = /(?:幸せ|悲し|嬉し|怒り|疲れ|不安|寂し|怖)$/u.test(meaningText);
+  const isAdjective = /(?:い|な|的|好き|嫌い|必要|重要|可能|便利|有名|幸せ|悲しい|嬉しい)$/u.test(meaningText) ||
+    /(?:y|ful|less|ous|ive|able|ible|al|ic|ed|ish)$/i.test(targetWord);
+
+  if (isVerb) return `I try to ${targetWord} every day.`;
+  if (isFeeling) return `I feel ${targetWord} today.`;
+  if (isAdjective) return `It seems ${targetWord}.`;
+  return `This ${targetWord} is important to me.`;
+}
+
 function openWordDialog(word = null) {
   $("editId").value = word?.id || "";
   $("dialogTitle").textContent = word ? "単語を編集" : "単語を追加";
@@ -722,6 +738,16 @@ $("soundButton").addEventListener("click", () => {
 });
 
 $("addButton").addEventListener("click", () => openWordDialog());
+$("generateExampleButton").addEventListener("click", () => {
+  const word = $("wordInput").value.trim();
+  const meaning = $("meaningInput").value.trim();
+  if (!word || !meaning) {
+    alert("例文を作るには、単語と意味を入力してください。");
+    return;
+  }
+  if ($("exampleInput").value.trim() && !confirm("現在の例文を置き換えますか？")) return;
+  $("exampleInput").value = generateExampleSentence(word, meaning);
+});
 $("quizHome").addEventListener("click", (event) => {
   const button = event.target.closest("button[data-quiz-mode]");
   if (button && !button.disabled) startQuiz(button.dataset.quizMode);
@@ -865,6 +891,7 @@ $("wordList").addEventListener("click", (event) => {
   if (button.dataset.action === "edit") openWordDialog(word);
   if (button.dataset.action === "toggle-excluded") {
     word.excluded = !word.excluded;
+    if (!word.excluded) word.due = "";
     resetQuizSession();
     save();
     renderWords();
