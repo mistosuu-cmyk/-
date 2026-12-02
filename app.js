@@ -757,21 +757,6 @@ function hasDuplicateWord(word, exceptId = "") {
   );
 }
 
-function generateExampleSentence(word, meaning) {
-  const targetWord = word.trim().replace(/^to\s+/i, "");
-  const meaningText = meaning.trim();
-  const isVerb = /(?:する|[うくぐすつぬぶむる])$/u.test(meaningText) ||
-    /^(?:to\s+)?(?:be|have)$/i.test(word.trim());
-  const isFeeling = /(?:幸せ|悲し|嬉し|怒り|疲れ|不安|寂し|怖)$/u.test(meaningText);
-  const isAdjective = /(?:い|な|的|好き|嫌い|必要|重要|可能|便利|有名|幸せ|悲しい|嬉しい)$/u.test(meaningText) ||
-    /(?:y|ful|less|ous|ive|able|ible|al|ic|ed|ish)$/i.test(targetWord);
-
-  if (isVerb) return `I try to ${targetWord} every day.`;
-  if (isFeeling) return `I feel ${targetWord} today.`;
-  if (isAdjective) return `It seems ${targetWord}.`;
-  return `This ${targetWord} is important to me.`;
-}
-
 function openWordDialog(word = null) {
   $("editId").value = word?.id || "";
   $("dialogTitle").textContent = word ? "単語を編集" : "単語を追加";
@@ -820,7 +805,7 @@ $("soundButton").addEventListener("click", () => {
 });
 
 $("addButton").addEventListener("click", () => openWordDialog());
-$("generateExampleButton").addEventListener("click", () => {
+$("generateExampleButton").addEventListener("click", async () => {
   const word = $("wordInput").value.trim();
   const meaning = $("meaningInput").value.trim();
   if (!word || !meaning) {
@@ -828,7 +813,31 @@ $("generateExampleButton").addEventListener("click", () => {
     return;
   }
   if ($("exampleInput").value.trim() && !confirm("現在の例文を置き換えますか？")) return;
-  $("exampleInput").value = generateExampleSentence(word, meaning);
+  const button = $("generateExampleButton");
+  button.disabled = true;
+  button.textContent = "生成中…";
+  try {
+    const response = await fetch("/api/generate-example", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ word, meaning })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "例文を生成できませんでした。");
+    $("exampleInput").value = result.sentence;
+  } catch (error) {
+    console.error("AI例文の生成に失敗しました。", error);
+    alert(error.message || "例文を生成できませんでした。");
+  } finally {
+    button.disabled = false;
+    button.textContent = "例文を自動生成";
+  }
+
+
+
+
+
+
 });
 $("quizHome").addEventListener("click", (event) => {
   const button = event.target.closest("button[data-quiz-mode]");
