@@ -701,6 +701,16 @@ function answerQuiz(isCorrect, correctAnswer) {
   if (quiz.answered) return;
   quiz.answered = true;
   if (isCorrect) quiz.correct += 1;
+
+state.quizStats ||= { correct: 0, total: 0 };
+
+state.quizStats.total += 1;
+
+if (isCorrect) {
+  state.quizStats.correct += 1;
+}
+
+save();
   $("quizFeedback").textContent = isCorrect
     ? "正解です！"
     : `不正解。正解は「${correctAnswer}」です。`;
