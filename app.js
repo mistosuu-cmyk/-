@@ -723,7 +723,15 @@ function renderStats() {
   $("totalWords").textContent = state.words.length;
   $("masteredWords").textContent = mastered;
   const total = Object.values(state.history).reduce((sum, value) => sum + value, 0);
-  $("accuracyValue").textContent = total ? "—" : "—";
+  const stats = state.quizStats || {
+  correct: 0,
+  total: 0
+};
+
+$("accuracyValue").textContent =
+  stats.total > 0
+    ? `${Math.round(stats.correct / stats.total * 100)}%`
+    : "—";
 
   const dates = [];
   let weekTotal = 0;
